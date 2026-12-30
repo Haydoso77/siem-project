@@ -1,0 +1,63 @@
+<!--
+  Decoder for UniFi Network logs sent over syslog in CEF format.
+  Each field has its own sibling decoder, so one missing field doesn't stop the others from matching.
+-->
+
+<decoder name="unifi">
+  <program_name>CEF</program_name>
+  <prematch type="pcre2">\|Ubiquiti\|UniFi</prematch>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">\|Ubiquiti\|UniFi Network\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+  <order>unifi.event_id,unifi.event,unifi.severity</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIcategory=(.+?) UNIFI</regex>
+  <order>unifi.category</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIclientIp=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIclientMac=(\S+)</regex>
+  <order>unifi.client_mac</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIclientHostname=(\S+)</regex>
+  <order>unifi.client_hostname</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">msg=(.+?)\|?$</regex>
+  <order>unifi.msg</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">\bsrc=(\S+)</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIadmin=(.+?) (?:UNIFI|src=)</regex>
+  <order>unifi.admin</order>
+</decoder>
+
+<decoder name="unifi-fields">
+  <parent>unifi</parent>
+  <regex type="pcre2">UNIFIaccessMethod=(\S+)</regex>
+  <order>unifi.access_method</order>
+</decoder>

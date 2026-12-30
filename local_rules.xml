@@ -1,0 +1,76 @@
+<!--
+  Custom Wazuh rules for UniFi gateway logs, missing Debian security fixes and failed certificate renewals.
+  Rule 100104 checks a CDB list of allowed admin IPs, with one "address:label" entry per line, for example:
+    192.0.2.10:my-pc
+-->
+
+<group name="unifi,">
+
+  <rule id="100100" level="3">
+    <decoded_as>unifi</decoded_as>
+    <description>UniFi: $(unifi.event)</description>
+  </rule>
+
+  <rule id="100101" level="6">
+    <if_sid>100100</if_sid>
+    <field name="unifi.category" type="pcre2">(?i)admin|audit</field>
+    <description>UniFi admin activity: $(unifi.msg)</description>
+  </rule>
+
+  <rule id="100102" level="10">
+    <if_sid>100100</if_sid>
+    <field name="unifi.category" type="pcre2">(?i)security|threat</field>
+    <description>UniFi security detection: $(unifi.msg)</description>
+  </rule>
+
+  <rule id="100103" level="10">
+    <if_sid>100100</if_sid>
+    <field name="unifi.severity" type="pcre2">^([7-9]|10)$</field>
+    <description>UniFi high severity event: $(unifi.msg)</description>
+  </rule>
+
+  <rule id="100104" level="12">
+    <if_sid>100101</if_sid>
+    <field name="unifi.event">Network Accessed</field>
+    <list field="srcip" lookup="not_address_match_key">etc/lists/unifi-admin-ips</list>
+    <description>UniFi login from unexpected IP: $(srcip)</description>
+  </rule>
+</group>
+
+<group name="debsecan,">
+  <rule id="100200" level="7">
+    <if_sid>530</if_sid>
+    <match>ossec: output: 'debsecan'</match>
+    <regex type="pcre2">'debsecan':\s*\S</regex>
+    <description>Debian security fixes available to install</description>
+  </rule>
+</group>
+
+<group name="certs,">
+  <rule id="100300" level="10">
+    <if_sid>40700</if_sid>
+    <match type="pcre2">renew-(h-internal|proxmox-cert)\.service: Failed with result</match>
+    <description>Internal cert renewal FAILED</description>
+  </rule>
+</group>
+
+<group name="unifi,">
+  <rule id="100106" level="5">
+    <if_sid>100102</if_sid>
+    <match type="pcre2">act=blocked .*UNIFIpolicyType=Firewall</match>
+    <description>UniFi firewall block: $(unifi.msg)</description>
+  </rule>
+  <rule id="100107" level="10" frequency="20" timeframe="120" ignore="600">
+    <if_matched_sid>100106</if_matched_sid>
+    <description>UniFi: burst of firewall blocks, possible scan: $(unifi.msg)</description>
+  </rule>
+</group>
+
+<group name="unifi,">
+  <rule id="100108" level="5">
+    <if_sid>100102</if_sid>
+    <srcip>142.250.0.0/15</srcip>
+    <match type="pcre2">spt=(80|443) dpt=\d+ act=allowed .*UNIFIpolicyName=CINS Army Reputation List</match>
+    <description>UniFi: CINS list hit on Google IP $(srcip), likely false positive</description>
+  </rule>
+</group>
